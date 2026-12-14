@@ -113,8 +113,9 @@ async def send_price_report():
         # -------------------------
 
         change_text = (
-            f"{change_amount:+,.4f}\n"
-            f"({change_percent:+.2f}%)"
+    f"{change_amount:+,.2f}".rstrip("0").rstrip(".")
+    + "\n"
+    f"({change_percent:+.2f}%)"
         )
 
         # -------------------------
