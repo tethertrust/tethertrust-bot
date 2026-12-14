@@ -126,7 +126,7 @@ async def send_price_report():
     current_price + 150
 )
 
-buy_price = round(
+    buy_price = round(
     current_price
 )
 
