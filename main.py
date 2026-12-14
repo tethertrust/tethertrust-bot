@@ -122,13 +122,13 @@ async def send_price_report():
         # Buy & Sell Price
         # -------------------------
 
-        sell_price = (
-            current_price
-            +
-            150
-        )
+        sell_price = round(
+    current_price + 150
+)
 
-        buy_price = current_price
+buy_price = round(
+    current_price
+)
 
         # -------------------------
         # Save History
