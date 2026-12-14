@@ -1,37 +1,28 @@
+
 import asyncio
 
-from datetime import timezone, timedelta
-
+from datetime import datetime, timezone, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
-
 from config import PRICE_INTERVAL
 
-
 from price_service import get_average_price
-
 
 from history_manager import (
     save_history,
     get_daily_stats
 )
 
-
 from alerts import create_alert
-
 
 from morning_messages import get_morning_message
 
-
 from telegram_service import telegram_service
-
 
 from logger import logger
 
-
 import jdatetime
-
 
 
 # -------------------------
@@ -46,13 +37,30 @@ TEHRAN = timezone(
 )
 
 
-
 # -------------------------
 # Last Price
 # -------------------------
 
 last_price = None
 
+
+# -------------------------
+# Date & Time
+# -------------------------
+
+def datetime_now():
+
+    now = datetime.now(TEHRAN)
+
+    jalali = jdatetime.datetime.fromgregorian(
+        datetime=now
+    )
+
+    return (
+        f"{jalali.strftime('%Y/%m/%d')}"
+        f" - "
+        f"{now.strftime('%H:%M')}"
+    )
 
 
 # -------------------------
@@ -63,174 +71,6 @@ async def send_price_report():
 
     global last_price
 
-
-    try:
-
-        result = await get_average_price()
-
-
-        if not result:
-
-            logger.warning(
-                "No price received"
-            )
-
-            return
-           
-            
-        current_price = result["price"]
-
-
-        sources = result["sources"]
-
-
-
-        change_amount = 0
-
-        change_percent = 0
-
-        change_text = f"{change_amount:+,}\n({change_percent:+.2f}%)"
-
-
-
-        if last_price:
-
-
-            change_amount = (
-                current_price
-                -
-                last_price
-            )
-
-
-            change_percent = (
-
-                change_amount
-
-                /
-
-                last_price
-
-                *
-
-                100
-
-            )
-
-        change_text = f"{change_amount:+,                  }\n({change_percent:+.2f}%)"
-
-
-
-        sell_price = (
-            current_price
-            +
-            150
-        )
-        buy_price = current_price
-
-
-
-        save_history(
-
-            current_price,
-
-            sell_price,
-
-            sources,
-
-            change_amount,
-
-            change_percent
-
-        )
-
-
-
-        message = f"""
-💠 TETHERTRUST | مرجع تتر
-
-┏━━━━━━━━━━┓
-💵 خرید:
-{buy_price:,} تومان
-🔵 فروش:
-{sell_price:,} تومان
-
-📈 روند:
-{change_text}
-
-🕒 {now.strftime("%H:%M")}
-📅 {jalali_date}
-
-┗━━━━━━━━━━┛
-"""
-
-
-        await telegram_service.send_message(
-            message
-        )
-
-
-        if last_price:
-
-            alert = create_alert(
-
-                current_price,
-
-                last_price
-
-            )
-
-
-            if alert:
-
-                await telegram_service.send_message(
-                    alert
-                )
-
-
-
-        last_price = current_price
-
-
-
-        logger.info(
-            "Price sent successfully"
-        )
-
-
-    except Exception as error:
-
-
-        logger.error(
-            error
-        )
-
-
-
-def datetime_now():
-
-    from datetime import datetime
-
-    now = datetime.now(
-        TEHRAN
-    )
-
-
-    jalali = jdatetime.datetime.fromgregorian(
-        datetime=now
-    )
-
-
-    return (
-        f"{jalali.strftime('%Y/%m/%d')}"
-        f" - "
-        f"{now.strftime('%H:%M')}"
-    )
-    
-async def send_price_report():
-
-    global last_price
-
     try:
 
         result = await get_average_price()
@@ -243,16 +83,13 @@ async def send_price_report():
 
             return
 
-
         current_price = result["price"]
 
         sources = result["sources"]
 
-
         change_amount = 0
 
         change_percent = 0
-
 
         if last_price:
 
@@ -262,27 +99,27 @@ async def send_price_report():
                 last_price
             )
 
-
             change_percent = (
-
                 change_amount
-
                 /
-
                 last_price
-
                 *
-
                 100
-
             )
 
+        # -------------------------
+        # Market Change
+        # 4 Decimal Places
+        # -------------------------
 
         change_text = (
-            f"{change_amount:+,}\n"
+            f"{change_amount:+,.4f}\n"
             f"({change_percent:+.2f}%)"
         )
 
+        # -------------------------
+        # Buy & Sell Price
+        # -------------------------
 
         sell_price = (
             current_price
@@ -290,9 +127,11 @@ async def send_price_report():
             150
         )
 
-
         buy_price = current_price
 
+        # -------------------------
+        # Save History
+        # -------------------------
 
         save_history(
 
@@ -308,12 +147,18 @@ async def send_price_report():
 
         )
 
+        # -------------------------
+        # Date & Time
+        # -------------------------
 
         now = datetime_now()
 
+        # -------------------------
+        # Message
+        # -------------------------
 
         message = f"""
- 💠 TETHERTRUST | مرجع تتر
+💠 TETHERTRUST | مرجع تتر
 
 ┏━━━━━━━━━━┓
 💵 خرید:
@@ -330,11 +175,13 @@ async def send_price_report():
 ┗━━━━━━━━━━┛
 """
 
-
         await telegram_service.send_message(
             message
         )
 
+        # -------------------------
+        # Price Alert
+        # -------------------------
 
         if last_price:
 
@@ -346,28 +193,30 @@ async def send_price_report():
 
             )
 
-
             if alert:
 
                 await telegram_service.send_message(
                     alert
                 )
 
+        # -------------------------
+        # Update Last Price
+        # -------------------------
 
         last_price = current_price
-
 
         logger.info(
             "Price sent successfully"
         )
 
-
     except Exception as error:
 
-        logger.error(
+        logger.exception(
             error
         )
- # -------------------------
+
+
+# -------------------------
 # Morning Report
 # -------------------------
 
@@ -401,13 +250,11 @@ async def send_morning_report():
             "Morning report sent"
         )
 
-
     except Exception as error:
 
         logger.exception(
             error
         )
-
 
 
 # -------------------------
@@ -420,7 +267,6 @@ async def send_night_report():
 
         stats = get_daily_stats()
 
-
         if not stats:
 
             logger.warning(
@@ -428,7 +274,6 @@ async def send_night_report():
             )
 
             return
-
 
         message = f"""
 💠 TETHERTRUST | گزارش روزانه
@@ -465,23 +310,22 @@ async def send_night_report():
 ┗━━━━━━━━━━┛
 """
 
-
         await telegram_service.send_message(
             message
         )
 
-
         logger.info(
             "Night report sent"
         )
-
 
     except Exception as error:
 
         logger.exception(
             error
         )
-  # -------------------------
+
+
+# -------------------------
 # Main Runner
 # -------------------------
 
@@ -491,18 +335,15 @@ async def main():
         "Starting TetherTrust Bot..."
     )
 
-
     scheduler = AsyncIOScheduler(
         timezone=TEHRAN
     )
-
 
     scheduler.add_job(
         send_price_report,
         "interval",
         minutes=15
     )
-
 
     scheduler.add_job(
         send_morning_report,
@@ -511,7 +352,6 @@ async def main():
         minute=59
     )
 
-
     scheduler.add_job(
         send_night_report,
         "cron",
@@ -519,24 +359,19 @@ async def main():
         minute=59
     )
 
-
     scheduler.start()
 
-
     await send_price_report()
-
 
     logger.info(
         "TetherTrust Bot is running"
     )
-
 
     while True:
 
         await asyncio.sleep(
             60
         )
-
 
 
 # -------------------------
@@ -547,4 +382,5 @@ if __name__ == "__main__":
 
     asyncio.run(
         main()
-    )
+        )
+            
