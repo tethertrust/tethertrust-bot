@@ -284,24 +284,27 @@ async def send_night_report():
 📊 آمار امروز بازار تتر
 
 💵 شروع:
-{stats["first"]:,} تومان
+
+💵 شروع:
+{stats["first"]:,.0f} تومان
 
 🔵 پایان:
-{stats["last"]:,} تومان
+{stats["last"]:,.0f} تومان
 
 ⬆️ بالاترین:
-{stats["high"]:,} تومان
+{stats["high"]:,.0f} تومان
 
 ⬇️ پایین‌ترین:
-{stats["low"]:,} تومان
+{stats["low"]:,.0f} تومان
 
 📈 تغییر روز:
-{stats["change"]:+,} تومان
+{stats["change"]:+,.0f} تومان
 
 ({stats["percent"]:+.2f}%)
 
 📌 میانگین:
-{stats["average"]:,} تومان
+{stats["average"]:,.0f} تومان
+
 
 ⚜️ اعتبار، ارزِ ماندگارِ ماست.
 
